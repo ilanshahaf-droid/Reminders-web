@@ -141,7 +141,10 @@ textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--
 
 /* diary (read-only mirror of the phone calendar) */
 .dnav{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
-.dnav h2{margin:0;font-size:22px;flex:1;min-width:140px}
+.dytl{margin:8px 0 0;font-size:22px;text-align:center}
+.dmid{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;flex-wrap:wrap}
+.dnav button.dstep{width:52px;height:52px;padding:0;font-size:38px;line-height:1;border-radius:14px;flex:none;font-weight:700;box-shadow:0 2px 6px #0003}
+.dnav button.dstep:active{transform:scale(.94)}
 .dnav button{padding:8px 14px}
 button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .dtl{position:relative;height:1152px;margin-top:6px;background:var(--card);border-radius:14px;border:1px solid var(--line);overflow:hidden}
@@ -220,13 +223,15 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
       <div><h1>יומן</h1><div class="sub" id="dyupd"></div></div>
       <div class="bar" style="margin:0"><button class="sec hide" id="instBtn" onclick="installApp()">⬇ התקן כאפליקציה</button><button class="ghost" onclick="logout()">התנתק</button></div>
     </div>
+    <h2 id="dyTitle" class="dytl"></h2>
     <div class="dnav">
-      <button class="sec" onclick="dyStep(-1)" aria-label="הקודם">→</button>
-      <h2 id="dyTitle"></h2>
-      <button class="sec" onclick="dyStep(1)" aria-label="הבא">←</button>
-      <button class="sec" onclick="dyToday()">היום</button>
-      <button class="sec" onclick="dySearchOpen()" aria-label="חיפוש">🔍</button>
-      <span id="dyModes" style="display:flex;gap:4px"><button class="sec" id="dyM_month" onclick="dySet('month')">חודש</button><button class="sec" id="dyM_week" onclick="dySet('week')">שבוע</button><button class="sec" id="dyM_day" onclick="dySet('day')">יום</button></span>
+      <button class="dstep" onclick="dyStep(-1)" aria-label="הקודם">›</button>
+      <div class="dmid">
+        <button class="sec" onclick="dyToday()">היום</button>
+        <button class="sec" onclick="dySearchOpen()" aria-label="חיפוש">🔍</button>
+        <span id="dyModes" style="display:flex;gap:4px"><button class="sec" id="dyM_month" onclick="dySet('month')">חודש</button><button class="sec" id="dyM_week" onclick="dySet('week')">שבוע</button><button class="sec" id="dyM_day" onclick="dySet('day')">יום</button></span>
+      </div>
+      <button class="dstep" onclick="dyStep(1)" aria-label="הבא">‹</button>
     </div>
     <div id="dySearch" class="hide">
       <div class="bar" style="margin:6px 0"><input id="dyQ" placeholder="חיפוש באירועים ביומן" oninput="dySearchGo()" style="flex:1;min-width:0"><button class="ghost" onclick="dySearchClose()">סגור</button></div>
