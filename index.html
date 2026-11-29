@@ -140,10 +140,10 @@ textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--
 #dyConn{margin:4px 0 8px;font-size:15px}
 
 /* diary (read-only mirror of the phone calendar) */
-.dnav{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+.dnav{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;flex-wrap:wrap}
 .dytl{margin:8px 0 0;font-size:22px;text-align:center}
-.dmid{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;flex-wrap:wrap}
-.dnav button.dstep{width:52px;height:52px;padding:0;font-size:38px;line-height:1;border-radius:14px;flex:none;font-weight:700;box-shadow:0 2px 6px #0003}
+.dmid{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.dnav button.dstep{width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:14px;flex:none;font-weight:700;box-shadow:0 2px 6px #0003}
 .dnav button.dstep:active{transform:scale(.94)}
 .dnav button{padding:8px 14px}
 button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -225,13 +225,13 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
     </div>
     <h2 id="dyTitle" class="dytl"></h2>
     <div class="dnav">
-      <button class="dstep" onclick="dyStep(-1)" aria-label="הקודם">›</button>
+      <button class="dstep" onclick="dyStep(-1)" aria-label="הקודם"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="dmid">
         <button class="sec" onclick="dyToday()">היום</button>
         <button class="sec" onclick="dySearchOpen()" aria-label="חיפוש">🔍</button>
         <span id="dyModes" style="display:flex;gap:4px"><button class="sec" id="dyM_month" onclick="dySet('month')">חודש</button><button class="sec" id="dyM_week" onclick="dySet('week')">שבוע</button><button class="sec" id="dyM_day" onclick="dySet('day')">יום</button></span>
       </div>
-      <button class="dstep" onclick="dyStep(1)" aria-label="הבא">‹</button>
+      <button class="dstep" onclick="dyStep(1)" aria-label="הבא"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     </div>
     <div id="dySearch" class="hide">
       <div class="bar" style="margin:6px 0"><input id="dyQ" placeholder="חיפוש באירועים ביומן" oninput="dySearchGo()" style="flex:1;min-width:0"><button class="ghost" onclick="dySearchClose()">סגור</button></div>
