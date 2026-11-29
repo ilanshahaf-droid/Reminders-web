@@ -1574,7 +1574,7 @@ function dayPop(d, only){
 
 // ---------- Google Calendar: live read + edit (option 3; needs an OAuth Web client ID, entered once) ----------
 let gTok = null, gExp = 0, gCals = [], gEd = null;
-try{ const t = JSON.parse(sessionStorage.getItem('gtok') || 'null'); if(t && t.exp > Date.now() + 60000){ gTok = t.t; gExp = t.exp; } }catch(e){}
+try{ const t = JSON.parse(localStorage.getItem('gtok') || sessionStorage.getItem('gtok') || 'null'); if(t && t.exp > Date.now() + 60000){ gTok = t.t; gExp = t.exp; } }catch(e){}
 const gOn = () => !!gTok && Date.now() < gExp;
 const gTZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const G_API = 'https://www.googleapis.com/calendar/v3';
@@ -1585,19 +1585,44 @@ function gLoadLib(){
     document.head.appendChild(x);
   });
 }
+let gTC = null, gRefTimer = 0, gGestureArm = false;
+async function gTokenClient(){
+  if(gTC) return gTC;
+  const cid = LS.getItem('gcid'); if(!cid) return null;
+  await gLoadLib();
+  gTC = google.accounts.oauth2.initTokenClient({client_id:cid, scope:'https://www.googleapis.com/auth/calendar', callback: r => {
+    if(r.error){ if(!gTC._silent) toast('חיבור Google נכשל: ' + r.error); return; }
+    gTok = r.access_token; gExp = Date.now() + (r.expires_in || 3600) * 1000 - 60000;
+    try{ const v = JSON.stringify({t:gTok, exp:gExp}); sessionStorage.setItem('gtok', v); localStorage.setItem('gtok', v); }catch(e){}
+    LS.setItem('gconn', '1'); gSchedule();
+    if(tab === 'diary') loadDiary();
+  }, error_callback: er => { if(!gTC._silent) toast('חיבור Google נכשל: ' + (er && er.type || '')); else gArmGesture(); }});
+  return gTC;
+}
+// renew the access token a few minutes before it expires (silently if Google still remembers the consent)
+function gSchedule(){
+  clearTimeout(gRefTimer);
+  if(!gTok || !LS.getItem('gconn')) return;
+  gRefTimer = setTimeout(() => gSilent(), Math.max(5000, gExp - Date.now() - 4 * 60000));
+}
+async function gSilent(){
+  if(!LS.getItem('gconn') || !LS.getItem('gcid')) return;
+  try{ const tc = await gTokenClient(); if(!tc) return; tc._silent = true; tc.requestAccessToken({prompt: ''}); }catch(e){}
+}
+// if the browser blocked the silent renewal (no user gesture), retry on the first tap/click
+function gArmGesture(){
+  if(gGestureArm) return; gGestureArm = true;
+  const f = () => { gGestureArm = false; document.removeEventListener('pointerdown', f, true); if(!gOn()) gSilent(); };
+  document.addEventListener('pointerdown', f, true);
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden && LS.getItem('gconn') && (!gTok || gExp - Date.now() < 5 * 60000)) gSilent(); });
+if(LS.getItem('gconn')){ if(gTok) gSchedule(); else setTimeout(gSilent, 1500); }
 async function gConnect(){
   const cid = LS.getItem('gcid');
   if(!cid){ gSetup(); return; }
-  try{ await gLoadLib(); }catch(e){ toast(e.message); return; }
-  const tc = google.accounts.oauth2.initTokenClient({client_id:cid, scope:'https://www.googleapis.com/auth/calendar', callback: r => {
-    if(r.error){ toast('חיבור Google נכשל: ' + r.error); return; }
-    gTok = r.access_token; gExp = Date.now() + (r.expires_in || 3600) * 1000 - 60000;
-    try{ sessionStorage.setItem('gtok', JSON.stringify({t:gTok, exp:gExp})); }catch(e){}
-    LS.setItem('gconn', '1'); loadDiary();
-  }, error_callback: er => toast('חיבור Google נכשל: ' + (er && er.type || ''))});
-  tc.requestAccessToken({prompt: LS.getItem('gconn') ? '' : 'consent'});
+  try{ const tc = await gTokenClient(); tc._silent = false; tc.requestAccessToken({prompt: LS.getItem('gconn') ? '' : 'consent'}); }catch(e){ toast(e.message); }
 }
-function gDisconnect(){ gTok = null; gExp = 0; try{ sessionStorage.removeItem('gtok'); }catch(e){} LS.removeItem('gconn'); loadDiary(); }
+function gDisconnect(){ gTok = null; gExp = 0; clearTimeout(gRefTimer); try{ sessionStorage.removeItem('gtok'); localStorage.removeItem('gtok'); }catch(e){} LS.removeItem('gconn'); loadDiary(); }
 function gSetup(){
   const p = $('evPanel'); p.innerHTML = '';
   p.appendChild(el('h1', '', 'חיבור ליומן גוגל')).style.fontSize = '24px';
