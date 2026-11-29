@@ -1376,27 +1376,56 @@ function dyOn(d){
     .sort((x, y) => (y.all_day - x.all_day) || (x.start_ms - y.start_ms));
 }
 let dyWarnPending = false;
-async function loadDiary(){
+const dyCache = new Map(); // range -> {t, ev}; makes month/week/day navigation instant
+const dyKeyR = (a, b) => (gOn() ? 'g' : 's') + a.getTime() + '|' + b.getTime();
+async function dyFetch(a, b){
+  if(gOn()){ const ev = await gLoad(a, b); await dyAttachDocs(ev); return ev; }
+  const r = await api('/rest/v1/rem_events?select=*&start_ms=lt.' + (b.getTime() + 86400000) + '&end_ms=gte.' + (a.getTime() - 86400000) + '&order=start_ms&limit=2000');
+  if(!r.ok){ const er = new Error('missing'); er.missing = r.status === 404 || r.status === 400; throw er; }
+  return await r.json();
+}
+function dyStamp(){ $('dyupd').textContent = (gOn() ? 'יומן גוגל · ' : '') + 'עודכן ' + new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'}); }
+function dyPrefetch(){
+  if(!sess) return; const keep = dyMode, d0 = dyDate;
+  [-1, 1].forEach(n => {
+    const d = keep === 'day' ? dyAddDays(d0, n) : keep === 'week' ? dyAddDays(d0, 7 * n) : new Date(d0.getFullYear(), d0.getMonth() + n, 1);
+    const sv = dyDate; dyDate = d; const [a, b] = dyRange(); dyDate = sv;
+    const k = dyKeyR(a, b), c = dyCache.get(k);
+    if(c && Date.now() - c.t < 120000) return;
+    dyFetch(a, b).then(ev => dyCache.set(k, {t: Date.now(), ev})).catch(() => {});
+  });
+}
+async function loadDiary(useCache){
   // on every entry to the diary: make sure Google Calendar is connected, otherwise say so
   if(dyWarnPending && sess){ dyWarnPending = false; if(!gOn()) toast('⚠ יומן גוגל לא מחובר – נא להתחבר ליומן גוגל'); }
-  const [a, b] = dyRange();
-  if(gOn()){
-    try{ dyEvents = await gLoad(a, b); await dyAttachDocs(dyEvents); dyMissing = false; $('dyupd').textContent = 'יומן גוגל · עודכן ' + new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'}); renderDiary(); return; }
-    catch(e){ $('dyupd').textContent = e.message; }
+  const [a, b] = dyRange(), k = dyKeyR(a, b), c = dyCache.get(k), mine = ++dyLoadId;
+  if(!useCache) dyCache.clear();
+  else if(c){
+    dyEvents = c.ev; dyMissing = false; renderDiary(); dyPrefetch();
+    if(Date.now() - c.t < 60000) return;
   }
   try{
-    const r = await api('/rest/v1/rem_events?select=*&start_ms=lt.' + (b.getTime() + 86400000) + '&end_ms=gte.' + (a.getTime() - 86400000) + '&order=start_ms&limit=2000');
-    if(r.ok){ dyEvents = await r.json(); dyMissing = false; $('dyupd').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'}); }
-    else dyMissing = r.status === 404 || r.status === 400;
-  }catch(e){ $('dyupd').textContent = 'שגיאת רשת'; }
-  renderDiary();
+    const ev = await dyFetch(a, b); dyCache.set(k, {t: Date.now(), ev});
+    if(mine !== dyLoadId) return; // user already moved on
+    dyEvents = ev; dyMissing = false; dyStamp();
+  }catch(e){
+    if(mine !== dyLoadId) return;
+    if(e.missing !== undefined) dyMissing = e.missing; else if(gOn()) $('dyupd').textContent = e.message; else $('dyupd').textContent = 'שגיאת רשת';
+  }
+  renderDiary(); dyPrefetch();
 }
+let dyLoadId = 0;
 // documents linked on the phone are stored with the mirrored diary rows; match them to the live Google events by title and start
+let dyDocMap = null, dyDocT = 0;
 async function dyAttachDocs(list){
   try{
-    const r = await api('/rest/v1/rem_events?select=title,start_ms,docs&docs=neq.&limit=1000');
-    if(!r.ok) return; const rows = await r.json(), m = {};
-    rows.forEach(x => { if(x.docs) m[x.title + '|' + x.start_ms] = x.docs; });
+    if(!dyDocMap || Date.now() - dyDocT > 300000){
+      const r = await api('/rest/v1/rem_events?select=title,start_ms,docs&docs=neq.&limit=1000');
+      if(!r.ok) return; const rows = await r.json(), mm = {};
+      rows.forEach(x => { if(x.docs) mm[x.title + '|' + x.start_ms] = x.docs; });
+      dyDocMap = mm; dyDocT = Date.now();
+    }
+    const m = dyDocMap;
     list.forEach(e => { const d = m[e.title + '|' + e.start_ms]; if(d) e.docs = d; });
   }catch(e){}
 }
@@ -1441,9 +1470,9 @@ async function dyDoSearch(){
     box.appendChild(row);
   });
 }
-function dyStep(n){ dyDate = dyMode === 'day' ? dyAddDays(dyDate, n) : dyMode === 'week' ? dyAddDays(dyDate, 7 * n) : new Date(dyDate.getFullYear(), dyDate.getMonth() + n, 1); loadDiary(); }
-function dyToday(){ dyDate = new Date(); dyDate.setHours(0, 0, 0, 0); loadDiary(); }
-function dySet(m){ dyMode = m; LS.setItem('dyMode', m); loadDiary(); }
+function dyStep(n){ dyDate = dyMode === 'day' ? dyAddDays(dyDate, n) : dyMode === 'week' ? dyAddDays(dyDate, 7 * n) : new Date(dyDate.getFullYear(), dyDate.getMonth() + n, 1); loadDiary(true); }
+function dyToday(){ dyDate = new Date(); dyDate.setHours(0, 0, 0, 0); loadDiary(true); }
+function dySet(m){ dyMode = m; LS.setItem('dyMode', m); loadDiary(true); }
 function dyLine(e, withTime){
   const ad = e.all_day, d = el('div', 'de' + (ad ? ' ad' : ''), (ad || !withTime ? '' : dyHM(e.start_ms) + ' ') + e.title + (e.rep ? ' ⇄' : ''));
   if(ad) d.style.background = dyCol(e) + '55'; else d.style.color = dyCol(e);
@@ -1595,9 +1624,9 @@ function gMap(ev, cal){
     color: parseInt((cal.backgroundColor || '#4a7391').slice(1), 16), location:ev.location || '', cal:cal.summary || '', rep:!!(ev.recurringEventId || ev.recurrence),
     writable: cal.accessRole === 'owner' || cal.accessRole === 'writer', raw:ev};
 }
+let gCalT = 0;
 async function gLoad(a, b){
-  const cl = await gApi('/users/me/calendarList?minAccessRole=reader');
-  gCals = cl.items.filter(c => c.selected !== false);
+  if(!gCals || !gCals.length || Date.now() - gCalT > 600000){ const cl = await gApi('/users/me/calendarList?minAccessRole=reader'); gCals = cl.items.filter(c => c.selected !== false); gCalT = Date.now(); }
   const lo = new Date(a.getTime() - 86400000).toISOString(), hi = new Date(b.getTime() + 86400000).toISOString();
   const all = await Promise.all(gCals.map(async c => {
     try{
