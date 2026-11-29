@@ -141,7 +141,12 @@ textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--
 
 /* diary (read-only mirror of the phone calendar) */
 .dnav{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;flex-wrap:wrap}
-.dytl{margin:8px 0 0;font-size:22px;text-align:center}
+.dyhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin:4px 0 8px}
+.dyid h1{font-size:24px;margin:0}.dyid .sub{font-size:12px}
+.dytl{margin:0;font-size:22px;min-width:130px}
+#dyConn{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-inline-start:auto}
+#dyConn button{padding:6px 12px}
+.dyhead .dnav{margin:0}
 .dmid{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .dnav button.dstep{width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:14px;flex:none;font-weight:700;box-shadow:0 2px 6px #0003}
 .dnav button.dstep:active{transform:scale(.94)}
@@ -219,11 +224,9 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 <div id="app" class="hide">
   <div class="tabs"><div class="chip" id="tabDiary" onclick="setTab('diary')">יומן</div><div class="chip" id="tabRem" onclick="setTab('rem')">תזכורות</div><div class="chip" id="tabNotes" onclick="setTab('notes')">פתקים</div><div class="chip" id="tabDocs" onclick="setTab('docs')">מסמכים</div></div>
   <div id="diaryView" class="hide">
-    <div class="top">
-      <div><h1>יומן</h1><div class="sub" id="dyupd"></div></div>
-      <div class="bar" style="margin:0"><button class="sec hide" id="instBtn" onclick="installApp()">⬇ התקן כאפליקציה</button><button class="ghost" onclick="logout()">התנתק</button></div>
-    </div>
-    <h2 id="dyTitle" class="dytl"></h2>
+    <div class="dyhead">
+      <div class="dyid"><h1>יומן</h1><div class="sub" id="dyupd"></div></div>
+      <h2 id="dyTitle" class="dytl"></h2>
     <div class="dnav">
       <button class="dstep" onclick="dyStep(-1)" aria-label="הקודם"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="dmid">
@@ -233,11 +236,13 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
       </div>
       <button class="dstep" onclick="dyStep(1)" aria-label="הבא"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     </div>
+      <div id="dyConn"></div>
+      <div class="bar" style="margin:0"><button class="sec hide" id="instBtn" onclick="installApp()">⬇ התקן כאפליקציה</button><button class="ghost" onclick="logout()">התנתק</button></div>
+    </div>
     <div id="dySearch" class="hide">
       <div class="bar" style="margin:6px 0"><input id="dyQ" placeholder="חיפוש באירועים ביומן" oninput="dySearchGo()" style="flex:1;min-width:0"><button class="ghost" onclick="dySearchClose()">סגור</button></div>
       <div id="dyRes"></div>
     </div>
-    <div id="dyConn"></div>
     <div id="dymsg" class="err"></div>
     <div id="dybody"></div>
     <div class="sub" id="dyNote" style="text-align:center;margin-top:16px;font-size:13px">היומן מועתק מהטלפון (גוגל קלנדר), לצפייה בלבד. כדי לערוך, מתחברים ליומן גוגל.</div>
@@ -1529,7 +1534,7 @@ function renderDiary(){
     }
   } else {
     $('dyTitle').textContent = DY_MONTHS[dyDate.getMonth()] + ' ' + dyDate.getFullYear();
-    const weeks = Math.round((b - a) / 604800000), rowH = Math.max(96, Math.floor((window.innerHeight - 290) / weeks));
+    const weeks = Math.round((b - a) / 604800000), rowH = Math.max(80, Math.floor((window.innerHeight - box.getBoundingClientRect().top - 92) / weeks));
     const g = el('div', 'dgrid');
     DY_DAYS.forEach(n => g.appendChild(el('div', 'dh', n)));
     for(let d = new Date(a); d < b; d = dyAddDays(d, 1)){
@@ -1674,8 +1679,8 @@ function gConnBar(){
     const out = el('button', 'ghost', 'נתק'); out.onclick = gDisconnect; b.appendChild(out);
   } else {
     const was = !!LS.getItem('gconn');
-    const w = el('div', '', '⚠ יומן גוגל לא מחובר – נא להתחבר ליומן גוגל. בלי חיבור היומן מוצג לצפייה בלבד (העתק מהטלפון), ואי אפשר לערוך.');
-    w.style.cssText = 'border:1px solid var(--err);color:var(--err);border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600';
+    const w = el('div', '', '⚠ יומן גוגל לא מחובר – לצפייה בלבד, בלי עריכה.');
+    w.style.cssText = 'border:1px solid var(--err);color:var(--err);border-radius:12px;padding:4px 10px;font-weight:600;font-size:13px';
     b.appendChild(w);
     const c = el('button', '', was ? '🔄 חידוש החיבור ליומן גוגל' : '🔗 התחבר ליומן גוגל'); c.onclick = gConnect; b.appendChild(c);
   }
