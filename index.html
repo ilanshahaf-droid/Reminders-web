@@ -347,6 +347,7 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   <div style="display:flex;align-items:center;gap:10px"><button onclick="uiZoom(-0.1)">−</button><span class="zoomv" id="uiZ"></span><button onclick="uiZoom(0.1)">+</button><button class="ghost" onclick="uiSet({zoom:1})">איפוס</button></div>
   <div class="uirow">מצב תצוגה</div><div class="chips" id="uiModes"></div>
   <div class="uirow">תצוגת שבוע ביומן</div><div class="chips" id="uiWeek"></div>
+  <div class="uirow">טווח שעות בציר זמן</div><div class="chips" id="uiHrs" style="align-items:center">מ־ <select id="uiH0"></select> עד <select id="uiH1"></select></div>
   <div class="uirow">צבע ראשי</div><div class="chips" id="uiAcc"></div>
   <div class="uirow">צבע טקסט האירועים ביומן</div><div class="chips" id="uiTxt"></div>
   <div class="sub" style="font-size:12px">ברירת המחדל: צבע האירוע כפי שהוגדר ביומן גוגל / באפליקציה. אותה רשימת צבעים כמו באפליקציה בטלפון.</div>
@@ -359,6 +360,7 @@ function uiClose(){document.getElementById('uiModal').classList.add('hide')}
 function uiOpen(){uiRender();document.getElementById('uiModal').classList.remove('hide')}
 function uiRender(){var u=uiGet(),h=function(id,items,cur,fn){var d=document.getElementById(id);d.innerHTML='';items.forEach(function(it){var b=document.createElement('div');b.className='chip'+(it[0]===cur?' on':'');b.textContent=it[1];if(it[2])b.style.fontFamily=it[2];b.onclick=function(){fn(it[0])};d.appendChild(b)})};
   h('uiFonts',[["", "ברירת מחדל"],["assistant","Assistant",'Assistant'],["heebo","Heebo",'Heebo'],["rubik","Rubik",'Rubik'],["varela","Varela Round",'"Varela Round"'],["alef","Alef",'Alef'],["frank","Frank Ruhl (סריף)",'"Frank Ruhl Libre"'],["arial","Arial",'Arial'],["georgia","Georgia",'Georgia']],u.font||'',function(v){uiSet({font:v})});
+  [['uiH0',0,23,0],['uiH1',1,24,24]].forEach(function(x){var sl=document.getElementById(x[0]);sl.innerHTML='';for(var k=x[1];k<=x[2];k++){var o=document.createElement('option');o.value=k;o.textContent=(k<10?'0':'')+k+':00';sl.appendChild(o)}sl.value=(x[0]=='uiH0'?(+u.h0||0):(+u.h1||24));sl.style.width='auto';sl.onchange=function(){var a=+document.getElementById('uiH0').value,b=+document.getElementById('uiH1').value;if(b<=a){if(x[0]=='uiH0')b=a+1;else a=b-1}uiSet({h0:a,h1:b})}});
   h('uiWeek',[["","כמו בטלפון"],["cols","עמודות לפי ימים"],["time","ציר זמן (שעות)"],["list","רשימה"]],u.week||'',function(v){uiSet({week:v})});
   h('uiModes',[["","לפי המכשיר"],["light","בהיר"],["dark","כהה"]],u.mode||'',function(v){uiSet({mode:v})});
   var d=document.getElementById('uiAcc');d.innerHTML='';[["", "#4f46e5","ברירת מחדל"]].concat(Object.keys(UI_ACC).map(function(k){return [k,UI_ACC[k][uiDark(u)?1:0],k]})).forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.accent||'')===it[0]?' on':'');b.style.background=it[1];b.title=it[2];b.onclick=function(){uiSet({accent:it[0]})};d.appendChild(b)});
@@ -1446,7 +1448,7 @@ const DY_MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','�
 const dyAddDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const dyWeekStart = d => dyAddDays(d, -d.getDay());
 const dyKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-const dyTxt = e => uiGet().evText || dyCol(e);
+const dyTxt = e => uiGet().evText || dyPhone.t || dyCol(e);
 const dyCol = e => { const c = e.color ? (e.color >>> 0) & 0xFFFFFF : 0x4A7391; return '#' + c.toString(16).padStart(6, '0'); };
 const dyHM = ms => new Date(ms).toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit', hour12:false});
 function dyRange(){
@@ -1496,6 +1498,7 @@ function dyPrefetch(){
 async function loadDiary(useCache){
   // on every entry to the diary: make sure Google Calendar is connected, otherwise say so
   if(dyWarnPending && sess){ dyWarnPending = false; if(!gOn()) toast('⚠ יומן גוגל לא מחובר – נא להתחבר ליומן גוגל'); }
+  await dyLoadPhone();
   const [a, b] = dyRange(), k = dyKeyR(a, b), c = dyCache.get(k), mine = ++dyLoadId;
   if(!useCache) dyCache.clear();
   else if(c){
@@ -1574,7 +1577,7 @@ function dyToday(){ dyDate = new Date(); dyDate.setHours(0, 0, 0, 0); loadDiary(
 function dySet(m){ dyMode = m; LS.setItem('dyMode', m); loadDiary(true); }
 function dyLine(e, withTime){
   const ad = e.all_day, d = el('div', 'de' + (ad ? ' ad' : ''), (ad || !withTime ? '' : dyHM(e.start_ms) + ' ') + e.title + (e.rep ? ' ⇄' : ''));
-  if(ad) { d.style.background = dyCol(e) + '55'; if(uiGet().evText) d.style.color = uiGet().evText; } else d.style.color = dyTxt(e);
+  if(ad) { d.style.background = dyCol(e) + '4d'; d.style.color = uiGet().evText || dyPhone.t || ''; } else d.style.color = dyTxt(e);
   return d;
 }
 // places the timed events of one day on a timeline element (overlapping events share the width)
@@ -1619,19 +1622,20 @@ function renderDiary(){
     $('dyTitle').textContent = a.getDate() + ' ' + DY_MONTHS[a.getMonth()] + ' – ' + e.getDate() + ' ' + DY_MONTHS[e.getMonth()] + ' ' + e.getFullYear();
     const wm = uiGet().week || 'phone';
     if(wm === 'time'){
-      const H = 38, wrap = el('div', 'wkt'), hdr = el('div', 'wkth'), body = el('div', 'wktb');
+      const H = 38, uu = uiGet(), h0 = Math.min(+uu.h0 || 0, 22), h1 = Math.max(+uu.h1 || 24, h0 + 1), wrap = el('div', 'wkt'), hdr = el('div', 'wkth'), body = el('div', 'wktb');
       hdr.appendChild(el('div', 'wkax')); body.appendChild(el('div', 'wkax'));
-      const ax = body.firstChild; ax.style.height = (24 * H) + 'px'; ax.style.position = 'relative';
-      for(let h = 0; h < 24; h++){ const r = el('div', 'wkhr', String(h).padStart(2, '0')); r.style.top = (h * H) + 'px'; ax.appendChild(r); }
+      const ax = body.firstChild; ax.style.height = ((h1 - h0) * H) + 'px'; ax.style.position = 'relative';
+      for(let h = h0; h < h1; h++){ const r = el('div', 'wkhr', String(h).padStart(2, '0')); r.style.top = ((h - h0) * H) + 'px'; ax.appendChild(r); }
       for(let d = new Date(a); d < b; d = dyAddDays(d, 1)){
         const dd = new Date(d), isT = dyKey(dd) === todayK, evs = dyOn(dd);
         const h = el('div', 'wkdh' + (isT ? ' today' : '')); h.appendChild(el('b', '', DY_DAYS[dd.getDay()])); h.appendChild(el('span', 'sub', dd.getDate() + ' ' + DY_MONTHS[dd.getMonth()]));
         evs.filter(e => e.all_day).forEach(e => { const l = dyLine(e, false); l.onclick = () => dayPop(dd, e); h.appendChild(l); });
         h.onclick = () => dayPop(dd); hdr.appendChild(h);
-        const col = el('div', 'wkcol' + (isT ? ' today' : '')); col.style.height = (24 * H) + 'px';
-        for(let k = 1; k < 24; k++){ const ln = el('div', 'wkln'); ln.style.top = (k * H) + 'px'; col.appendChild(ln); }
-        dyPlace(col, dd, evs.filter(e => !e.all_day), H, 2, false);
-        if(isT){ const n = new Date(), nl = el('div', 'now'); nl.style.top = ((n.getHours() * 60 + n.getMinutes()) * H / 60) + 'px'; col.appendChild(nl); }
+        const col = el('div', 'wkcol' + (isT ? ' today' : '')); col.style.height = ((h1 - h0) * H) + 'px'; col.style.overflow = 'hidden';
+        const inn = el('div'); inn.style.cssText = 'position:absolute;left:0;right:0;height:' + (24 * H) + 'px;top:' + (-h0 * H) + 'px'; col.appendChild(inn);
+        for(let k = h0 + 1; k < h1; k++){ const ln = el('div', 'wkln'); ln.style.top = (k * H) + 'px'; inn.appendChild(ln); }
+        dyPlace(inn, dd, evs.filter(e => !e.all_day), H, 2, false);
+        if(isT){ const n = new Date(), nl = el('div', 'now'); nl.style.top = ((n.getHours() * 60 + n.getMinutes()) * H / 60) + 'px'; inn.appendChild(nl); }
         body.appendChild(col);
       }
       wrap.appendChild(hdr); wrap.appendChild(body); box.appendChild(wrap);
@@ -1849,10 +1853,16 @@ function gMap(ev, cal){
   const ad = !!ev.start.date;
   return {gid:ev.id, calId:cal.id, rid:ev.recurringEventId || null, title:ev.summary || '(ללא כותרת)', all_day:ad,
     start_ms: ad ? gDay(ev.start.date) : Date.parse(ev.start.dateTime), end_ms: ad ? gDay(ev.end.date) : Date.parse(ev.end.dateTime),
-    color: parseInt((cal.backgroundColor || '#4a7391').slice(1), 16), location:ev.location || '', cal:cal.summary || '', rep:!!(ev.recurringEventId || ev.recurrence),
+    color: parseInt(((ev.colorId && gEvCols[ev.colorId]) || (dyPhone.c && dyPhone.c[cal.summary]) || cal.backgroundColor || '#4a7391').slice(1), 16), location:ev.location || '', cal:cal.summary || '', rep:!!(ev.recurringEventId || ev.recurrence),
     writable: cal.accessRole === 'owner' || cal.accessRole === 'writer', raw:ev};
 }
-let gCalT = 0;
+let gCalT = 0, gEvCols = {}, gEvColsT = 0, dyPhone = {};
+// phone display settings + calendar colours, synced by the phone as the hidden row key=__ds; Google event colours from /colors
+async function dyLoadPhone(){
+  if(Date.now() - gEvColsT < 600000) return; gEvColsT = Date.now();
+  try{ const r = await api('/rest/v1/rem_events?select=location&key=eq.__ds&limit=1'); if(r.ok){ const j = await r.json(); if(j[0] && j[0].location) dyPhone = JSON.parse(j[0].location) || {}; } }catch(e){}
+  try{ if(gOn()){ const c = await gApi('/colors'); gEvCols = {}; Object.keys(c.event || {}).forEach(k => gEvCols[k] = c.event[k].background); } }catch(e){}
+}
 async function gLoad(a, b){
   if(!gCals || !gCals.length || Date.now() - gCalT > 600000){ const cl = await gApi('/users/me/calendarList?minAccessRole=reader'); gCals = cl.items.filter(c => c.selected !== false); gCalT = Date.now(); }
   const lo = new Date(a.getTime() - 86400000).toISOString(), hi = new Date(b.getTime() + 86400000).toISOString();
