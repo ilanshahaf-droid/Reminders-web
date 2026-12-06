@@ -11,7 +11,7 @@
 <script>
 /* display settings (font, size, colours) kept per browser; applied before first paint */
 var UI_FONTS={"":"","assistant":"Assistant","heebo":"Heebo","rubik":"Rubik","varela":"Varela Round","alef":"Alef","frank":"Frank Ruhl Libre","arial":"Arial","georgia":"Georgia"};
-var UI_ACC={indigo:["#4f46e5","#9ea0ff"],teal:["#00796b","#4dd0c0"],green:["#2e7d32","#7fd584"],rose:["#c2185b","#ff8ab4"],orange:["#e65100","#ffa866"],blue:["#1565c0","#7db5f5"]};
+var UI_ACC={indigo:["#4f46e5","#9ea0ff"],teal:["#00796b","#4dd0c0"],green:["#2e7d32","#7fd584"],rose:["#c2185b","#ff8ab4"],orange:["#e65100","#ffa866"],blue:["#1565c0","#7db5f5"],black:["#111827","#e5e7eb"],gray:["#6b7280","#9ca3af"]};
 function uiGet(){try{return JSON.parse(localStorage.getItem('ui')||'{}')||{}}catch(e){return {}}}
 function uiDark(u){u=u||uiGet();return u.mode==='dark'||(u.mode!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
 function uiApply(){var u=uiGet(),r=document.documentElement;
@@ -315,6 +315,8 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   <div style="display:flex;align-items:center;gap:10px"><button onclick="uiZoom(-0.1)">−</button><span class="zoomv" id="uiZ"></span><button onclick="uiZoom(0.1)">+</button><button class="ghost" onclick="uiSet({zoom:1})">איפוס</button></div>
   <div class="uirow">מצב תצוגה</div><div class="chips" id="uiModes"></div>
   <div class="uirow">צבע ראשי</div><div class="chips" id="uiAcc"></div>
+  <div class="uirow">צבע טקסט האירועים ביומן</div><div class="chips" id="uiTxt"></div>
+  <div class="sub" style="font-size:12px">ברירת המחדל: צבע האירוע כפי שהוגדר ביומן גוגל / באפליקציה. אותה רשימת צבעים כמו באפליקציה בטלפון.</div>
   <div class="bar" style="margin-top:18px"><button onclick="uiClose()">סגור</button><button class="ghost" onclick="localStorage.removeItem('ui');uiApply();uiRender()">איפוס הכול</button></div>
 </div></div>
 <script>
@@ -326,6 +328,7 @@ function uiRender(){var u=uiGet(),h=function(id,items,cur,fn){var d=document.get
   h('uiFonts',[["", "ברירת מחדל"],["assistant","Assistant",'Assistant'],["heebo","Heebo",'Heebo'],["rubik","Rubik",'Rubik'],["varela","Varela Round",'"Varela Round"'],["alef","Alef",'Alef'],["frank","Frank Ruhl (סריף)",'"Frank Ruhl Libre"'],["arial","Arial",'Arial'],["georgia","Georgia",'Georgia']],u.font||'',function(v){uiSet({font:v})});
   h('uiModes',[["","לפי המכשיר"],["light","בהיר"],["dark","כהה"]],u.mode||'',function(v){uiSet({mode:v})});
   var d=document.getElementById('uiAcc');d.innerHTML='';[["", "#4f46e5","ברירת מחדל"]].concat(Object.keys(UI_ACC).map(function(k){return [k,UI_ACC[k][uiDark(u)?1:0],k]})).forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.accent||'')===it[0]?' on':'');b.style.background=it[1];b.title=it[2];b.onclick=function(){uiSet({accent:it[0]})};d.appendChild(b)});
+  var t=document.getElementById('uiTxt');t.innerHTML='';[["", "","ברירת מחדל"],["#222222"],["#000000"],["#0D47A1"],["#B71C1C"],["#1B5E20"],["#4A148C"],["#6D4C41"]].forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.evText||'')===it[0]?' on':'');b.style.background=it[0]||'conic-gradient(#4a7391,#b71c1c,#1b5e20,#4a7391)';b.title=it[2]||it[0];b.onclick=function(){uiSet({evText:it[0]})};t.appendChild(b)});
   document.getElementById('uiZ').textContent=Math.round((u.zoom||1)*100)+'%'}
 document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('button.ghost[onclick="logout()"]').forEach(function(b){var g=document.createElement('button');g.className='ghost';g.textContent='⚙️';g.title='הגדרות תצוגה';g.onclick=uiOpen;b.parentNode.insertBefore(g,b)})});
 </script>
@@ -1406,6 +1409,7 @@ const DY_MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','�
 const dyAddDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const dyWeekStart = d => dyAddDays(d, -d.getDay());
 const dyKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const dyTxt = e => uiGet().evText || dyCol(e);
 const dyCol = e => { const c = e.color ? (e.color >>> 0) & 0xFFFFFF : 0x4A7391; return '#' + c.toString(16).padStart(6, '0'); };
 const dyHM = ms => new Date(ms).toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit', hour12:false});
 function dyRange(){
@@ -1521,7 +1525,7 @@ async function dyDoSearch(){
   list.sort((x, y) => { const fx = x.end_ms >= now, fy = y.end_ms >= now; return fx !== fy ? (fx ? -1 : 1) : fx ? x.start_ms - y.start_ms : y.start_ms - x.start_ms; });
   list.slice(0, 100).forEach(e => {
     const [a] = dyDaysOf(e), row = el('div', 'dcard'); row.style.cssText = 'padding:10px 12px;margin:6px 0;border-radius:12px;cursor:pointer;border:1px solid var(--line, #8883)';
-    const t = el('div', '', e.title); t.style.cssText = 'font-weight:600;color:' + dyCol(e); row.appendChild(t);
+    const t = el('div', '', e.title); t.style.cssText = 'font-weight:600;color:' + dyTxt(e); row.appendChild(t);
     row.appendChild(el('div', 'sub', DY_DAYS[a.getDay()] + ' ' + a.toLocaleDateString('he-IL') + ' · ' + (e.all_day ? 'כל היום' : dyHM(e.start_ms)) + (e.cal ? ' · ' + e.cal : '')));
     if(e.location) row.appendChild(el('div', 'sub', '📍 ' + e.location));
     row.onclick = () => { dyDate = new Date(a); dyDate.setHours(0, 0, 0, 0); dyMode = 'day'; LS.setItem('dyMode', 'day'); dySearchClose(); loadDiary(); };
@@ -1533,7 +1537,7 @@ function dyToday(){ dyDate = new Date(); dyDate.setHours(0, 0, 0, 0); loadDiary(
 function dySet(m){ dyMode = m; LS.setItem('dyMode', m); loadDiary(true); }
 function dyLine(e, withTime){
   const ad = e.all_day, d = el('div', 'de' + (ad ? ' ad' : ''), (ad || !withTime ? '' : dyHM(e.start_ms) + ' ') + e.title + (e.rep ? ' ⇄' : ''));
-  if(ad) d.style.background = dyCol(e) + '55'; else d.style.color = dyCol(e);
+  if(ad) { d.style.background = dyCol(e) + '55'; if(uiGet().evText) d.style.color = uiGet().evText; } else d.style.color = dyTxt(e);
   return d;
 }
 function renderDiary(){
@@ -1564,7 +1568,7 @@ function renderDiary(){
       const w = 100 / (it.n || 1), padS = 52;
       ev.style.insetInlineStart = 'calc(' + padS + 'px + (100% - ' + (padS + 4) + 'px) * ' + (it.k * w / 100) + ')';
       ev.style.width = 'calc((100% - ' + (padS + 4) + 'px) * ' + (w / 100) + ' - 2px)';
-      ev.style.background = dyCol(it.e) + 'cc'; ev.style.color = '#111';
+      ev.style.background = dyCol(it.e) + 'cc'; ev.style.color = uiGet().evText || '#111';
       ev.onclick = () => dayPop(a, it.e); tl.appendChild(ev);
     });
     if(dyKey(a) === todayK){ const n = new Date(), nl = el('div', 'now'); nl.style.top = ((n.getHours() * 60 + n.getMinutes()) * H / 60) + 'px'; tl.appendChild(nl); }
