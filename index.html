@@ -330,7 +330,9 @@ function uiRender(){var u=uiGet(),h=function(id,items,cur,fn){var d=document.get
   var d=document.getElementById('uiAcc');d.innerHTML='';[["", "#4f46e5","ברירת מחדל"]].concat(Object.keys(UI_ACC).map(function(k){return [k,UI_ACC[k][uiDark(u)?1:0],k]})).forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.accent||'')===it[0]?' on':'');b.style.background=it[1];b.title=it[2];b.onclick=function(){uiSet({accent:it[0]})};d.appendChild(b)});
   var t=document.getElementById('uiTxt');t.innerHTML='';[["", "","ברירת מחדל"],["#222222"],["#000000"],["#0D47A1"],["#B71C1C"],["#1B5E20"],["#4A148C"],["#6D4C41"]].forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.evText||'')===it[0]?' on':'');b.style.background=it[0]||'conic-gradient(#4a7391,#b71c1c,#1b5e20,#4a7391)';b.title=it[2]||it[0];b.onclick=function(){uiSet({evText:it[0]})};t.appendChild(b)});
   document.getElementById('uiZ').textContent=Math.round((u.zoom||1)*100)+'%'}
-document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('button.ghost[onclick="logout()"]').forEach(function(b){var g=document.createElement('button');g.className='ghost';g.textContent='⚙️';g.title='הגדרות תצוגה';g.onclick=uiOpen;b.parentNode.insertBefore(g,b)})});
+document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('button.ghost[onclick="logout()"]').forEach(function(b){var g=document.createElement('button');g.className='ghost';g.textContent='⚙️';g.title='הגדרות תצוגה';g.onclick=uiOpen;b.parentNode.insertBefore(g,b);
+  /* switch to the web version of "אנשי הקשר שלי" */
+  var c=document.createElement('button');c.className='ghost';c.textContent='👤 אנשי קשר';c.title='מעבר לגרסת הווב של אנשי הקשר שלי';c.onclick=function(){location.href='https://ilanshahaf-droid.github.io/Contacts-web/'};b.parentNode.insertBefore(c,g)})});
 </script>
 <div id="evModal" class="hide"><div class="panel" id="evPanel"></div></div>
 <div id="scopeModal" class="hide"><div class="panel" id="scopePanel"></div></div>
