@@ -245,7 +245,7 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 </div>
 
 <div id="app" class="hide">
-  <div class="tabs"><div class="chip" id="tabDiary" onclick="setTab('diary')">יומן</div><div class="chip" id="tabRem" onclick="setTab('rem')">תזכורות</div><div class="chip" id="tabNotes" onclick="setTab('notes')">פתקים</div><div class="chip" id="tabDocs" onclick="setTab('docs')">מסמכים</div></div>
+  <div class="tabs"><div class="chip" id="tabDiary" onclick="setTab('diary')">יומן</div><div class="chip" id="tabRem" onclick="setTab('rem')">תזכורות</div><div class="chip" id="tabNotes" onclick="setTab('notes')">פתקים</div><div class="chip" id="tabDocs" onclick="setTab('docs')">מסמכים</div><a class="chip" id="tabContacts" href="https://ilanshahaf-droid.github.io/Contacts-web/" style="text-decoration:none;color:inherit">👤 אנשי קשר</a></div>
   <div id="diaryView" class="hide">
     <div class="dyhead">
       <div class="dyid"><h1>יומן</h1><div class="sub" id="dyupd"></div></div>
@@ -330,9 +330,7 @@ function uiRender(){var u=uiGet(),h=function(id,items,cur,fn){var d=document.get
   var d=document.getElementById('uiAcc');d.innerHTML='';[["", "#4f46e5","ברירת מחדל"]].concat(Object.keys(UI_ACC).map(function(k){return [k,UI_ACC[k][uiDark(u)?1:0],k]})).forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.accent||'')===it[0]?' on':'');b.style.background=it[1];b.title=it[2];b.onclick=function(){uiSet({accent:it[0]})};d.appendChild(b)});
   var t=document.getElementById('uiTxt');t.innerHTML='';[["", "","ברירת מחדל"],["#222222"],["#000000"],["#0D47A1"],["#B71C1C"],["#1B5E20"],["#4A148C"],["#6D4C41"]].forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.evText||'')===it[0]?' on':'');b.style.background=it[0]||'conic-gradient(#4a7391,#b71c1c,#1b5e20,#4a7391)';b.title=it[2]||it[0];b.onclick=function(){uiSet({evText:it[0]})};t.appendChild(b)});
   document.getElementById('uiZ').textContent=Math.round((u.zoom||1)*100)+'%'}
-document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('button.ghost[onclick="logout()"]').forEach(function(b){var g=document.createElement('button');g.className='ghost';g.textContent='⚙️';g.title='הגדרות תצוגה';g.onclick=uiOpen;b.parentNode.insertBefore(g,b);
-  /* switch to the web version of "אנשי הקשר שלי" */
-  var c=document.createElement('button');c.className='ghost';c.textContent='👤 אנשי קשר';c.title='מעבר לגרסת הווב של אנשי הקשר שלי';c.onclick=function(){location.href='https://ilanshahaf-droid.github.io/Contacts-web/'};b.parentNode.insertBefore(c,g)})});
+document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('button.ghost[onclick="logout()"]').forEach(function(b){var g=document.createElement('button');g.className='ghost';g.textContent='⚙️';g.title='הגדרות תצוגה';g.onclick=uiOpen;b.parentNode.insertBefore(g,b)})});
 </script>
 <div id="evModal" class="hide"><div class="panel" id="evPanel"></div></div>
 <div id="scopeModal" class="hide"><div class="panel" id="scopePanel"></div></div>
@@ -1215,7 +1213,10 @@ async function edDelete(){
 
 // ---------- notes ----------
 let notes = [], notesMissing = false, nCat = null, nd = null, nEd = null;
-let tab = ['notes', 'docs', 'rem', 'diary'].includes(LS.getItem('tab')) ? LS.getItem('tab') : 'diary';
+// ?tab=… comes from the shared bar on the "אנשי הקשר שלי" site
+const urlTab = new URLSearchParams(location.search).get('tab');
+let tab = ['notes', 'docs', 'rem', 'diary'].includes(urlTab) ? urlTab : ['notes', 'docs', 'rem', 'diary'].includes(LS.getItem('tab')) ? LS.getItem('tab') : 'diary';
+if(urlTab) history.replaceState(null, '', location.pathname + location.hash);
 const NOTE_COLORS = {red:['#F9D0CC','#5C2B29'], orange:['#FCDDB5','#614A19'], yellow:['#FFF2B3','#635D19'], green:['#D4EFC2','#345128'],
   teal:['#BFEBE4','#16504B'], blue:['#CBE3F8','#2D4F6B'], purple:['#E1D4F5','#4B3A6F'], pink:['#F8D1E6','#5F3150'], gray:['#E3E5EA','#3C3F44']};
 const isDark = () => uiDark();
