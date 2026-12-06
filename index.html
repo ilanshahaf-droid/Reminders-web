@@ -23,6 +23,7 @@ function uiApply(){var u=uiGet(),r=document.documentElement;
   var z=u.zoom||1;r.style.setProperty('--z',z);
   var m=document.querySelector('meta[name=theme-color]');if(m&&a)m.content=a[0];}
 document.addEventListener('DOMContentLoaded',uiApply);
+if(window.self!==window.top)document.documentElement.classList.add('embed');
 </script>
 <style>
 :root{--bg1:#f8f8fd;--bg2:#ebe9fa;--card:#fdfdff;--text:#14161f;--sub:#626880;--accent:#4f46e5;--err:#dc2626;--line:#d9dbe6}
@@ -242,6 +243,8 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .note .np{font-size:16px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;opacity:.88}
 .note .ncat{margin-top:8px;font-size:13px;color:var(--sub);display:flex;gap:6px;align-items:center}
 .note .pin{position:absolute;top:8px;inset-inline-end:10px;font-size:14px}
+/* shown inside the Contacts web window: that window has the tab bar */
+.embed .tabs{display:none!important}.embed body{background:transparent}.embed .wrap{padding-top:6px}
 #ctFrame{display:block;width:100%;border:0;background:transparent;min-height:400px}
 #noteModal{position:fixed;inset:0;background:#0007;z-index:10;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px}
 #noteModal.hide{display:none}
