@@ -1772,7 +1772,8 @@ async function gLoad(a, b){
 function gConnBar(){
   const b = $('dyConn'); if(!b) return; b.innerHTML = '';
   if(gOn()){
-    b.appendChild(el('span', 'sub', '🟢 מחובר ליומן גוגל, אפשר לערוך. '));
+    b.appendChild(el('span', 'sub', '🟢 מחובר ליומן גוגל, אפשר לערוך' + (gSrv() ? ' · חיבור קבוע 🔒 ' : ' · חיבור זמני (שעה) ')));
+    if(!gSrv()){ const perm = el('button', 'sec', '🔒 הפוך לחיבור קבוע'); perm.onclick = gConnect; b.appendChild(perm); }
     const add = el('button', '', '+ אירוע'); add.onclick = () => gOpenEd(null, dyDate); b.appendChild(add);
     const out = el('button', 'ghost', 'נתק'); out.onclick = gDisconnect; b.appendChild(out);
   } else {
