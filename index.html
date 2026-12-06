@@ -203,6 +203,18 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .wkcol .ev{position:absolute;border-radius:5px;padding:1px 4px;font-size:12px;overflow:hidden;cursor:pointer;border:1px solid #0003;line-height:1.2;box-sizing:border-box}
 .wkcol .now{position:absolute;inset-inline:0;border-top:2px solid #e53935}
 @media (max-width:640px){.wkth,.wktb{grid-template-columns:26px repeat(7,minmax(70px,1fr))}.wkt{overflow-x:auto}}
+.wkph{display:grid;direction:rtl;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,var(--ch,150px));grid-auto-flow:column;gap:6px;margin-top:8px}
+.wpc{background:var(--card,#fff);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;min-width:0;cursor:pointer;display:flex;flex-direction:column}
+.wpc.we{background:rgba(128,128,128,.14)}
+.wph{display:flex;align-items:baseline;gap:8px;padding:5px 8px;border-bottom:1px solid var(--line)}
+.wpn{font-size:26px;font-weight:700;line-height:1.1}.wpc.sat .wpn{color:#e53935}
+.wpd{font-size:14px;color:var(--sub)}
+.wpc.today .wph{background:#fb8c00;color:#fff;border-bottom-color:#fb8c00}.wpc.today .wpd{color:#fff}
+.wpm{margin-inline-start:auto;font-size:13px;font-weight:700}
+.wpb{padding:3px 6px;overflow:hidden;flex:1;min-height:0}
+.wpmore{direction:ltr;unicode-bidi:isolate;position:absolute;bottom:3px;left:8px;font-size:13px;font-weight:700;color:var(--accent,#fb8c00)}
+.wpsc{justify-content:center;gap:6px;padding:6px;cursor:default}
+.wpbtn{padding:5px;border:1px solid var(--line);border-radius:10px;text-align:center;font-size:16px;cursor:pointer;background:var(--card,#fff)}
 .wkgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px}
 .wkgrid .dwk{margin:0;min-height:var(--wkh,300px);padding:8px 8px 10px;overflow:hidden;min-width:0}
 .wkgrid .dwk .dt{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:6px;line-height:1.25}
@@ -347,7 +359,7 @@ function uiClose(){document.getElementById('uiModal').classList.add('hide')}
 function uiOpen(){uiRender();document.getElementById('uiModal').classList.remove('hide')}
 function uiRender(){var u=uiGet(),h=function(id,items,cur,fn){var d=document.getElementById(id);d.innerHTML='';items.forEach(function(it){var b=document.createElement('div');b.className='chip'+(it[0]===cur?' on':'');b.textContent=it[1];if(it[2])b.style.fontFamily=it[2];b.onclick=function(){fn(it[0])};d.appendChild(b)})};
   h('uiFonts',[["", "ברירת מחדל"],["assistant","Assistant",'Assistant'],["heebo","Heebo",'Heebo'],["rubik","Rubik",'Rubik'],["varela","Varela Round",'"Varela Round"'],["alef","Alef",'Alef'],["frank","Frank Ruhl (סריף)",'"Frank Ruhl Libre"'],["arial","Arial",'Arial'],["georgia","Georgia",'Georgia']],u.font||'',function(v){uiSet({font:v})});
-  h('uiWeek',[["","עמודות לפי ימים"],["time","ציר זמן (שעות)"],["list","רשימה"]],u.week||'',function(v){uiSet({week:v})});
+  h('uiWeek',[["","כמו בטלפון"],["cols","עמודות לפי ימים"],["time","ציר זמן (שעות)"],["list","רשימה"]],u.week||'',function(v){uiSet({week:v})});
   h('uiModes',[["","לפי המכשיר"],["light","בהיר"],["dark","כהה"]],u.mode||'',function(v){uiSet({mode:v})});
   var d=document.getElementById('uiAcc');d.innerHTML='';[["", "#4f46e5","ברירת מחדל"]].concat(Object.keys(UI_ACC).map(function(k){return [k,UI_ACC[k][uiDark(u)?1:0],k]})).forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.accent||'')===it[0]?' on':'');b.style.background=it[1];b.title=it[2];b.onclick=function(){uiSet({accent:it[0]})};d.appendChild(b)});
   var t=document.getElementById('uiTxt');t.innerHTML='';[["", "","ברירת מחדל"],["#222222"],["#000000"],["#0D47A1"],["#B71C1C"],["#1B5E20"],["#4A148C"],["#6D4C41"]].forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.evText||'')===it[0]?' on':'');b.style.background=it[0]||'conic-gradient(#4a7391,#b71c1c,#1b5e20,#4a7391)';b.title=it[2]||it[0];b.onclick=function(){uiSet({evText:it[0]})};t.appendChild(b)});
@@ -1605,7 +1617,7 @@ function renderDiary(){
   } else if(dyMode === 'week'){
     const e = dyAddDays(a, 6);
     $('dyTitle').textContent = a.getDate() + ' ' + DY_MONTHS[a.getMonth()] + ' – ' + e.getDate() + ' ' + DY_MONTHS[e.getMonth()] + ' ' + e.getFullYear();
-    const wm = uiGet().week || 'cols';
+    const wm = uiGet().week || 'phone';
     if(wm === 'time'){
       const H = 38, wrap = el('div', 'wkt'), hdr = el('div', 'wkth'), body = el('div', 'wktb');
       hdr.appendChild(el('div', 'wkax')); body.appendChild(el('div', 'wkax'));
@@ -1633,6 +1645,30 @@ function renderDiary(){
         evs.forEach(ev => card.appendChild(dyLine(ev, true)));
         card.onclick = () => dayPop(dd); box.appendChild(card);
       }
+    } else if(wm === 'phone'){
+      const z = uiGet().zoom || 1, gap = 6, top = box.getBoundingClientRect().top;
+      const cellH = Math.max(110, Math.floor(((window.innerHeight - top) / z - 24 - gap * 3) / 4));
+      const grid = el('div', 'wkph'); grid.style.setProperty('--ch', cellH + 'px'); box.appendChild(grid);
+      const cap = Math.max(1, Math.floor((cellH - 52) / 22));
+      for(let d = new Date(a); d < b; d = dyAddDays(d, 1)){
+        const dd = new Date(d), dow = dd.getDay(), isT = dyKey(dd) === todayK;
+        const c = el('div', 'wpc' + (isT ? ' today' : '') + (dow >= 5 ? ' we' : '') + (dow === 6 ? ' sat' : ''));
+        const h = el('div', 'wph'); h.appendChild(el('span', 'wpn', String(dd.getDate())));
+        const t = el('span', 'wpd', 'יום ' + DY_DAYS[dow]); h.appendChild(t);
+        if(isT) h.appendChild(el('span', 'wpm', DY_MONTHS[dd.getMonth()].slice(0, 3)));
+        c.appendChild(h);
+        const evs = dyOn(dd), body = el('div', 'wpb');
+        const allCap = evs.slice(0, cap);
+        allCap.forEach(ev => body.appendChild(dyLine(ev, false)));
+        c.appendChild(body);
+        if(evs.length > cap) c.appendChild(el('div', 'wpmore', '\u2066' + (evs.length - cap) + '+\u2069'));
+        c.onclick = () => dayPop(dd); grid.appendChild(c);
+      }
+      const sc = el('div', 'wpc wpsc');
+      [['⏰', 'תזכורות', 'rem'], ['📝', 'פתקים', 'notes'], ['📄', 'מסמכים', 'docs']].forEach(x => {
+        const bt = el('div', 'wpbtn', x[0] + ' ' + x[1]); bt.onclick = () => setTab(x[2]); sc.appendChild(bt);
+      });
+      grid.appendChild(sc);
     } else {
     const grid = el('div', 'wkgrid'), z = uiGet().zoom || 1;
     grid.style.setProperty('--wkh', Math.max(260, Math.floor((window.innerHeight - box.getBoundingClientRect().top) / z - 30)) + 'px');
