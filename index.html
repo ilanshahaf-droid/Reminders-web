@@ -242,6 +242,7 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .note .np{font-size:16px;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;opacity:.88}
 .note .ncat{margin-top:8px;font-size:13px;color:var(--sub);display:flex;gap:6px;align-items:center}
 .note .pin{position:absolute;top:8px;inset-inline-end:10px;font-size:14px}
+#ctFrame{display:block;width:100%;border:0;background:transparent;min-height:400px}
 #noteModal{position:fixed;inset:0;background:#0007;z-index:10;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px}
 #noteModal.hide{display:none}
 #noteModal .panel{width:100%;max-width:720px;display:flex;flex-direction:column;height:min(88vh,820px);--ne-fg:var(--text);--ne-mute:var(--sub);--ne-accent:var(--accent);--ne-line:var(--line);--ne-bar:transparent;--ne-chip:rgba(79,70,229,.18)}
@@ -277,7 +278,7 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 </div>
 
 <div id="app" class="hide">
-  <div class="tabs"><div class="chip" id="tabDiary" onclick="setTab('diary')">יומן</div><div class="chip" id="tabRem" onclick="setTab('rem')">תזכורות</div><div class="chip" id="tabNotes" onclick="setTab('notes')">פתקים</div><div class="chip" id="tabDocs" onclick="setTab('docs')">מסמכים</div><a class="chip" id="tabContacts" href="https://ilanshahaf-droid.github.io/Contacts-web/" style="text-decoration:none;color:inherit">👤 אנשי קשר</a></div>
+  <div class="tabs"><div class="chip" id="tabDiary" onclick="setTab('diary')">יומן</div><div class="chip" id="tabRem" onclick="setTab('rem')">תזכורות</div><div class="chip" id="tabNotes" onclick="setTab('notes')">פתקים</div><div class="chip" id="tabDocs" onclick="setTab('docs')">מסמכים</div><div class="chip" id="tabContacts" onclick="setTab('contacts')">👤 אנשי קשר</div></div>
   <div id="diaryView" class="hide">
     <div class="dyhead">
       <div class="dyid"><h1>יומן</h1><div class="sub" id="dyupd"></div></div>
@@ -325,6 +326,7 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
     <div id="npinH" class="lbl hide">מוצמדים</div><div id="nlistPin"></div>
     <div id="nothH" class="lbl hide">אחרים</div><div id="nlist"></div>
   </div>
+  <div id="contactsView" class="hide"></div>
   <div id="docsView" class="hide">
     <div class="top">
       <div><h1>מסמכים</h1><div class="sub" id="dcount"></div></div>
@@ -1251,14 +1253,16 @@ async function edDelete(){
 let notes = [], notesMissing = false, nCat = null, nd = null, nEd = null;
 // ?tab=… comes from the shared bar on the "אנשי הקשר שלי" site
 const urlTab = new URLSearchParams(location.search).get('tab');
-let tab = ['notes', 'docs', 'rem', 'diary'].includes(urlTab) ? urlTab : ['notes', 'docs', 'rem', 'diary'].includes(LS.getItem('tab')) ? LS.getItem('tab') : 'diary';
+let tab = ['notes', 'docs', 'rem', 'diary', 'contacts'].includes(urlTab) ? urlTab : ['notes', 'docs', 'rem', 'diary', 'contacts'].includes(LS.getItem('tab')) ? LS.getItem('tab') : 'diary';
 if(urlTab) history.replaceState(null, '', location.pathname + location.hash);
 const NOTE_COLORS = {red:['#F9D0CC','#5C2B29'], orange:['#FCDDB5','#614A19'], yellow:['#FFF2B3','#635D19'], green:['#D4EFC2','#345128'],
   teal:['#BFEBE4','#16504B'], blue:['#CBE3F8','#2D4F6B'], purple:['#E1D4F5','#4B3A6F'], pink:['#F8D1E6','#5F3150'], gray:['#E3E5EA','#3C3F44']};
 const isDark = () => uiDark();
 const ncolor = k => NOTE_COLORS[k] ? NOTE_COLORS[k][isDark() ? 1 : 0] : '';
 function setTab(t){
-  tab = t; LS.setItem('tab', t); document.querySelector('.wrap').classList.toggle('wide', t === 'diary');
+  tab = t; LS.setItem('tab', t); document.querySelector('.wrap').classList.toggle('wide', t === 'diary' || t === 'contacts');
+  $('contactsView').classList.toggle('hide', t !== 'contacts'); $('tabContacts').classList.toggle('on', t === 'contacts');
+  if(t === 'contacts') showContacts();
   $('diaryView').classList.toggle('hide', t !== 'diary'); $('tabDiary').classList.toggle('on', t === 'diary');
   $('remView').classList.toggle('hide', t !== 'rem'); $('notesView').classList.toggle('hide', t !== 'notes'); $('docsView').classList.toggle('hide', t !== 'docs');
   $('tabRem').classList.toggle('on', t === 'rem'); $('tabNotes').classList.toggle('on', t === 'notes'); $('tabDocs').classList.toggle('on', t === 'docs');
@@ -1266,6 +1270,14 @@ function setTab(t){
   if(t === 'docs') loadDocs();
   if(t === 'diary'){ dyWarnPending = true; loadDiary(); }
 }
+
+// ---------- contacts: the Contacts web page, shown inside this window (same site, so login and display settings are shared) ----------
+function ctFit(){ const f = $('ctFrame'); if(f && !f.closest('.hide')) f.style.height = Math.max(400, innerHeight - f.getBoundingClientRect().top - 6) + 'px'; }
+function showContacts(){
+  if(!$('ctFrame')){ const f = document.createElement('iframe'); f.id = 'ctFrame'; f.title = 'אנשי קשר'; f.src = 'https://ilanshahaf-droid.github.io/Contacts-web/'; $('contactsView').appendChild(f); addEventListener('resize', ctFit); }
+  requestAnimationFrame(ctFit);
+}
+addEventListener('storage', e => { if(e.key === 'ui') uiApply(); });
 
 // ---------- linked documents (reminders and diary events): app documents or Drive / OneDrive links, up to 3 ----------
 function parseLinks(s){ try{ const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a.filter(x => x && ((x.t === 'doc' && x.n) || (x.t === 'url' && x.u))).slice(0, 3) : []; }catch(e){ return []; } }
