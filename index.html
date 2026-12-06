@@ -8,9 +8,32 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>סדר יום</title>
+<script>
+/* display settings (font, size, colours) kept per browser; applied before first paint */
+var UI_FONTS={"":"","assistant":"Assistant","heebo":"Heebo","rubik":"Rubik","varela":"Varela Round","alef":"Alef","frank":"Frank Ruhl Libre","arial":"Arial","georgia":"Georgia"};
+var UI_ACC={indigo:["#4f46e5","#9ea0ff"],teal:["#00796b","#4dd0c0"],green:["#2e7d32","#7fd584"],rose:["#c2185b","#ff8ab4"],orange:["#e65100","#ffa866"],blue:["#1565c0","#7db5f5"]};
+function uiGet(){try{return JSON.parse(localStorage.getItem('ui')||'{}')||{}}catch(e){return {}}}
+function uiDark(u){u=u||uiGet();return u.mode==='dark'||(u.mode!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function uiApply(){var u=uiGet(),r=document.documentElement;
+  if(u.mode==='light'||u.mode==='dark')r.setAttribute('data-mode',u.mode);else r.removeAttribute('data-mode');
+  var a=UI_ACC[u.accent];if(a)r.style.setProperty('--accent',a[uiDark(u)?1:0]);else r.style.removeProperty('--accent');
+  var f=UI_FONTS[u.font||''];
+  if(f&&!/^(Arial|Georgia)$/.test(f)&&!document.getElementById('uiFont'+u.font)){var l=document.createElement('link');l.id='uiFont'+u.font;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(f).replace(/%20/g,'+')+':wght@400;600;700&display=swap';document.head.appendChild(l)}
+  document.body?document.body.style.fontFamily=f?'"'+f+'",system-ui,sans-serif':'':0;
+  var z=u.zoom||1;r.style.setProperty('--z',z);
+  var m=document.querySelector('meta[name=theme-color]');if(m&&a)m.content=a[0];}
+document.addEventListener('DOMContentLoaded',uiApply);
+</script>
 <style>
 :root{--bg1:#f8f8fd;--bg2:#ebe9fa;--card:#fdfdff;--text:#14161f;--sub:#626880;--accent:#4f46e5;--err:#dc2626;--line:#d9dbe6}
-@media (prefers-color-scheme:dark){:root{--bg1:#0e1015;--bg2:#15142a;--card:#1a1d26;--text:#e8eaf2;--sub:#9aa0b8;--accent:#9ea0ff;--err:#ff6b6b;--line:#2f3345}}
+@media (prefers-color-scheme:dark){:root:not([data-mode=light]){--bg1:#0e1015;--bg2:#15142a;--card:#1a1d26;--text:#e8eaf2;--sub:#9aa0b8;--accent:#9ea0ff;--err:#ff6b6b;--line:#2f3345}}
+:root[data-mode=dark]{--bg1:#0e1015;--bg2:#15142a;--card:#1a1d26;--text:#e8eaf2;--sub:#9aa0b8;--accent:#9ea0ff;--err:#ff6b6b;--line:#2f3345}
+textarea,select{font-family:inherit}
+#app,.panel{zoom:var(--z,1)}
+#app{width:calc(100% / var(--z,1))}
+#modal .panel,#evModal .panel,#scopeModal .panel,#uiModal .panel,#dayModal .panel{width:calc(100% / var(--z,1));max-height:calc(90vh / var(--z,1))}
+.uirow{margin:12px 0 4px;color:var(--sub);font-size:14px}.zoomv{display:inline-block;min-width:56px;text-align:center;font-weight:700;font-size:18px;color:var(--text)}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer}.sw.on{border-color:var(--text)}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--text);background:linear-gradient(var(--bg1),var(--bg2)) fixed}
 .wrap.wide{max-width:min(1500px,98vw);padding:12px 12px 20px}
@@ -127,9 +150,9 @@ textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--
 
 /*NE-CSS-END*/
 
-#evModal,#scopeModal{position:fixed;inset:0;background:#0007;z-index:12;display:flex;align-items:center;justify-content:center;padding:14px}
-#evModal.hide,#scopeModal.hide{display:none}
-#evModal .panel,#scopeModal .panel{width:100%;max-width:520px;max-height:90vh;overflow:auto}
+#evModal,#scopeModal,#uiModal{position:fixed;inset:0;background:#0007;z-index:12;display:flex;align-items:center;justify-content:center;padding:14px}
+#evModal.hide,#scopeModal.hide,#uiModal.hide{display:none}
+#evModal .panel,#scopeModal .panel,#uiModal .panel{width:100%;max-width:520px;max-height:90vh;overflow:auto}
 #evModal select,#evModal textarea,#evModal input[type=date],#evModal input[type=time]{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);margin:4px 0;font:inherit;box-sizing:border-box}
 #evModal textarea{min-height:70px}
 #evModal .row2{display:flex;gap:8px}#evModal .row2>*{flex:1}
@@ -179,8 +202,8 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 #dayModal{position:fixed;inset:0;background:#0007;z-index:10;display:flex;align-items:center;justify-content:center;padding:14px}
 #dayModal.hide{display:none}
 #dayModal .panel{width:100%;max-width:520px;max-height:86vh;overflow:auto}
-.tabs{display:flex;gap:8px;margin:6px 0 4px}
-.tabs .chip{font-size:17px;padding:9px 22px}
+.tabs{display:flex;gap:8px;margin:6px 0 4px;flex-wrap:wrap}
+.tabs .chip{font-size:17px;padding:9px 18px}
 #nlist,#nlistPin{columns:2 240px;column-gap:12px}
 .note{break-inside:avoid;margin:0 0 12px;border-radius:18px;padding:14px 16px;cursor:pointer;background:var(--card);box-shadow:0 1px 3px #0002;position:relative}
 .note .nt{font-size:19px;font-weight:700;margin-bottom:4px;word-break:break-word}
@@ -285,6 +308,27 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
 </div>
 
+<div id="uiModal" class="hide" onclick="if(event.target===this)uiClose()"><div class="panel">
+  <h1 style="font-size:28px">⚙️ תצוגה</h1>
+  <div class="uirow">גופן</div><div class="chips" id="uiFonts"></div>
+  <div class="uirow">גודל טקסט</div>
+  <div style="display:flex;align-items:center;gap:10px"><button onclick="uiZoom(-0.1)">−</button><span class="zoomv" id="uiZ"></span><button onclick="uiZoom(0.1)">+</button><button class="ghost" onclick="uiSet({zoom:1})">איפוס</button></div>
+  <div class="uirow">מצב תצוגה</div><div class="chips" id="uiModes"></div>
+  <div class="uirow">צבע ראשי</div><div class="chips" id="uiAcc"></div>
+  <div class="bar" style="margin-top:18px"><button onclick="uiClose()">סגור</button><button class="ghost" onclick="localStorage.removeItem('ui');uiApply();uiRender()">איפוס הכול</button></div>
+</div></div>
+<script>
+function uiSet(o){var u=uiGet();for(var k in o)u[k]=o[k];localStorage.setItem('ui',JSON.stringify(u));uiApply();uiRender();if(typeof renderDiary==='function'&&document.getElementById('dybody')&&document.getElementById('dybody').children.length)try{renderDiary()}catch(e){}}
+function uiZoom(d){var z=Math.round(((uiGet().zoom||1)+d)*10)/10;uiSet({zoom:Math.min(1.6,Math.max(.7,z))})}
+function uiClose(){document.getElementById('uiModal').classList.add('hide')}
+function uiOpen(){uiRender();document.getElementById('uiModal').classList.remove('hide')}
+function uiRender(){var u=uiGet(),h=function(id,items,cur,fn){var d=document.getElementById(id);d.innerHTML='';items.forEach(function(it){var b=document.createElement('div');b.className='chip'+(it[0]===cur?' on':'');b.textContent=it[1];if(it[2])b.style.fontFamily=it[2];b.onclick=function(){fn(it[0])};d.appendChild(b)})};
+  h('uiFonts',[["", "ברירת מחדל"],["assistant","Assistant",'Assistant'],["heebo","Heebo",'Heebo'],["rubik","Rubik",'Rubik'],["varela","Varela Round",'"Varela Round"'],["alef","Alef",'Alef'],["frank","Frank Ruhl (סריף)",'"Frank Ruhl Libre"'],["arial","Arial",'Arial'],["georgia","Georgia",'Georgia']],u.font||'',function(v){uiSet({font:v})});
+  h('uiModes',[["","לפי המכשיר"],["light","בהיר"],["dark","כהה"]],u.mode||'',function(v){uiSet({mode:v})});
+  var d=document.getElementById('uiAcc');d.innerHTML='';[["", "#4f46e5","ברירת מחדל"]].concat(Object.keys(UI_ACC).map(function(k){return [k,UI_ACC[k][uiDark(u)?1:0],k]})).forEach(function(it){var b=document.createElement('button');b.className='sw'+((u.accent||'')===it[0]?' on':'');b.style.background=it[1];b.title=it[2];b.onclick=function(){uiSet({accent:it[0]})};d.appendChild(b)});
+  document.getElementById('uiZ').textContent=Math.round((u.zoom||1)*100)+'%'}
+document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('button.ghost[onclick="logout()"]').forEach(function(b){var g=document.createElement('button');g.className='ghost';g.textContent='⚙️';g.title='הגדרות תצוגה';g.onclick=uiOpen;b.parentNode.insertBefore(g,b)})});
+</script>
 <div id="evModal" class="hide"><div class="panel" id="evPanel"></div></div>
 <div id="scopeModal" class="hide"><div class="panel" id="scopePanel"></div></div>
 <div id="dayModal" class="hide" onclick="if(event.target===this)$('dayModal').classList.add('hide')"><div class="panel" id="dayPanel"></div></div>
@@ -1169,7 +1213,7 @@ let notes = [], notesMissing = false, nCat = null, nd = null, nEd = null;
 let tab = ['notes', 'docs', 'rem', 'diary'].includes(LS.getItem('tab')) ? LS.getItem('tab') : 'diary';
 const NOTE_COLORS = {red:['#F9D0CC','#5C2B29'], orange:['#FCDDB5','#614A19'], yellow:['#FFF2B3','#635D19'], green:['#D4EFC2','#345128'],
   teal:['#BFEBE4','#16504B'], blue:['#CBE3F8','#2D4F6B'], purple:['#E1D4F5','#4B3A6F'], pink:['#F8D1E6','#5F3150'], gray:['#E3E5EA','#3C3F44']};
-const isDark = () => window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+const isDark = () => uiDark();
 const ncolor = k => NOTE_COLORS[k] ? NOTE_COLORS[k][isDark() ? 1 : 0] : '';
 function setTab(t){
   tab = t; LS.setItem('tab', t); document.querySelector('.wrap').classList.toggle('wide', t === 'diary');
@@ -1538,7 +1582,7 @@ function renderDiary(){
     }
   } else {
     $('dyTitle').textContent = DY_MONTHS[dyDate.getMonth()] + ' ' + dyDate.getFullYear();
-    const weeks = Math.round((b - a) / 604800000), rowH = Math.max(80, Math.floor((window.innerHeight - box.getBoundingClientRect().top - 92) / weeks));
+    const weeks = Math.round((b - a) / 604800000), rowH = Math.max(80, Math.floor(((window.innerHeight - box.getBoundingClientRect().top) / (uiGet().zoom || 1) - 92) / weeks));
     const g = el('div', 'dgrid');
     DY_DAYS.forEach(n => g.appendChild(el('div', 'dh', n)));
     for(let d = new Date(a); d < b; d = dyAddDays(d, 1)){
