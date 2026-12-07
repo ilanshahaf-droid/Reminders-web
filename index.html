@@ -31,7 +31,7 @@ if(window.self!==window.top)document.documentElement.classList.add('embed');
 :root[data-mode=dark]{--bg1:#0e1015;--bg2:#15142a;--card:#1a1d26;--text:#e8eaf2;--sub:#9aa0b8;--accent:#9ea0ff;--err:#ff6b6b;--line:#2f3345}
 textarea,select{font-family:inherit}
 #app,.panel{zoom:var(--z,1)}
-#app{width:calc(100% / var(--z,1))}
+#app{width:calc((100vw - 20px) / var(--z,1))}
 #modal .panel,#evModal .panel,#scopeModal .panel,#uiModal .panel,#dayModal .panel{width:calc(100% / var(--z,1));max-height:calc(90vh / var(--z,1))}
 .uirow{margin:12px 0 4px;color:var(--sub);font-size:14px}.zoomv{display:inline-block;min-width:56px;text-align:center;font-weight:700;font-size:18px;color:var(--text)}
 .sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer}.sw.on{border-color:var(--text)}
