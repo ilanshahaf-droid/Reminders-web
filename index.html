@@ -1718,6 +1718,23 @@ function renderDiary(){
     box.appendChild(g);
   }
 }
+// organizer, attendees (with their reply), meeting link and description of a Google event
+function gPeople(bd, r){
+  const nm = p => (p.displayName || p.email || '') + (p.self ? ' (אני)' : '');
+  const og = r.organizer;
+  if(og && (og.email || og.displayName) && !(r.creator && r.creator.self && og.self && !(r.attendees || []).length)) bd.appendChild(el('div', '', '👤 מארגן: ' + nm(og)));
+  const at = (r.attendees || []).filter(a => !a.resource);
+  if(at.length){
+    const ST = {accepted:'✅', declined:'❌', tentative:'❔', needsAction:'⏳'};
+    const box = el('div', 'sub'); box.style.fontSize = '14px'; box.style.marginTop = '4px';
+    box.appendChild(el('div', '', '👥 משתתפים (' + at.length + '):'));
+    at.forEach(a => box.appendChild(el('div', '', (ST[a.responseStatus] || '⏳') + ' ' + nm(a) + (a.organizer ? ' · מארגן' : '') + (a.optional ? ' · אופציונלי' : ''))));
+    bd.appendChild(box);
+  }
+  const link = r.hangoutLink || (r.conferenceData && (r.conferenceData.entryPoints || []).map(x => x.uri).find(Boolean));
+  if(link){ const a = el('a', '', '🎥 הצטרפות לפגישה'); a.href = link; a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'block'; a.onclick = ev => ev.stopPropagation(); bd.appendChild(a); }
+  if(r.description){ const t = document.createElement('div'); t.className = 'sub'; t.style.cssText = 'font-size:14px;margin-top:4px;white-space:pre-wrap;max-height:160px;overflow:auto'; t.textContent = r.description.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ''); bd.appendChild(t); }
+}
 function dayPop(d, only){
   const p = $('dayPanel'); p.innerHTML = '';
   p.appendChild(el('h1', '', 'יום ' + DY_DAYS[d.getDay()] + ', ' + d.getDate() + ' ב' + DY_MONTHS[d.getMonth()] + ' ' + d.getFullYear())).style.fontSize = '22px';
@@ -1732,6 +1749,7 @@ function dayPop(d, only){
     if(e.travel) bd.appendChild(el('div', 'sub', '🚗 זמן נסיעה: ' + e.travel + ' דק׳')).style.fontSize = '14px';
     if(e.cal) bd.appendChild(el('div', 'sub', e.cal)).style.fontSize = '14px';
     if(e.docs) { const ls = parseLinks(e.docs); if(ls.length) bd.appendChild(linkChips(ls)); }
+    if(e.raw) gPeople(bd, e.raw);
     if(gOn() && e.gid && e.writable){
       const ac = el('div', 'bar'); ac.style.margin = '6px 0 0';
       const ed = el('button', 'sec', '✏️ עריכה'); ed.onclick = ev => { ev.stopPropagation(); gOpenEd(e, d); };
