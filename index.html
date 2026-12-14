@@ -330,7 +330,7 @@ button.sec.on{background:var(--accent);color:#fff;border-color:var(--accent)}
     <div id="nothH" class="lbl hide">אחרים</div><div id="nlist"></div>
   </div>
   <div id="trView" class="hide" style="width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden">
-    <div class="top"><div><h1>תמלולי הודעות קוליות</h1><div class="sub" id="trCount"></div></div><div class="bar" style="margin:0"><button class="ghost" onclick="loadTr(true)">🔄 רענן</button></div></div>
+    <div class="top"><div><h1>תמלולי הודעות קוליות</h1><div class="sub" id="trCount"></div></div><div class="bar" style="margin:0"><button onclick="$('trFile').click()">⬆ העלה הודעה קולית</button><button class="ghost" onclick="loadTr(true)">🔄 רענן</button><input type="file" id="trFile" accept="audio/*,.opus,.ogg,.m4a,.mp3,.wav,.aac,.amr" class="hide" onchange="trUpload(this)"></div></div>
     <input id="trQ" placeholder="חיפוש בתמלולים" oninput="renderTr()">
     <div id="trMsg" class="err"></div>
     <div id="trList" style="width:100%;min-width:0"></div>
@@ -1293,6 +1293,20 @@ async function loadTr(force){
     else $('trMsg').textContent = 'טעינה נכשלה (' + r.status + ')';
   }catch(e){ $('trMsg').textContent = 'טעינה נכשלה'; }
   renderTr(); if(force) toast('עודכן');
+}
+
+async function trUpload(inp){
+  const f = inp.files && inp.files[0]; inp.value = ''; if(!f) return;
+  if(f.size > 4 * 1024 * 1024){ toast('הקובץ גדול מדי (עד 4MB)'); return; }
+  toast('מעלה…');
+  try{
+    const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(f); });
+    const row = {key:'__up_' + Date.now(), title:f.name, start_ms:4102444800000, end_ms:4102444800000, all_day:false, color:0, location:'', cal:'', rep:false, docs:b64, travel_min:0};
+    let r = await api('/rest/v1/rem_events?on_conflict=user_id,key', {method:'POST', headers:{Prefer:'resolution=merge-duplicates,return=minimal'}, body:JSON.stringify([row])});
+    if(r.status === 400){ delete row.travel_min; r = await api('/rest/v1/rem_events?on_conflict=user_id,key', {method:'POST', headers:{Prefer:'resolution=merge-duplicates,return=minimal'}, body:JSON.stringify([row])}); }
+    if(r.ok) toast('הועלה ✓ הטלפון יתמלל בסנכרון הבא (עד 15 דק׳) והתמלול יופיע כאן');
+    else toast('ההעלאה נכשלה (' + r.status + ')');
+  }catch(e){ toast('ההעלאה נכשלה'); }
 }
 function renderTr(){
   const q = ($('trQ').value || '').trim().toLowerCase(), box = $('trList'); box.innerHTML = '';
