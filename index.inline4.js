@@ -1064,7 +1064,7 @@ function gRefreshSrv(){
 }
 async function gConnectCode(cid){
   await gLoadLib();
-  const cc = google.accounts.oauth2.initCodeClient({client_id:cid, scope:'https://www.googleapis.com/auth/calendar', ux_mode:'popup', callback: async r => {
+  const cc = google.accounts.oauth2.initCodeClient({client_id:cid, scope:'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly', ux_mode:'popup', callback: async r => {
     if(!r.code){ toast('חיבור Google נכשל: ' + (r.error || '')); return; }
     const {status, j} = await gFn({action:'exchange', code:r.code});
     if(status === 200 && j.access_token){ LS.setItem('gsrv', '1'); gGot(j); toast('✅ מחובר ליומן גוגל – חיבור קבוע'); if(tab === 'diary') loadDiary(); return; }
@@ -1079,7 +1079,7 @@ async function gTokenClient(){
   if(gTC) return gTC;
   const cid = LS.getItem('gcid'); if(!cid) return null;
   await gLoadLib();
-  gTC = google.accounts.oauth2.initTokenClient({client_id:cid, scope:'https://www.googleapis.com/auth/calendar', callback: r => {
+  gTC = google.accounts.oauth2.initTokenClient({client_id:cid, scope:'https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly', callback: r => {
     if(r.error){ if(!gTC._silent) toast('חיבור Google נכשל: ' + r.error); return; }
     gTok = r.access_token; gExp = Date.now() + (r.expires_in || 3600) * 1000 - 60000;
     try{ const v = JSON.stringify({t:gTok, exp:gExp}); sessionStorage.setItem('gtok', v); localStorage.setItem('gtok', v); }catch(e){}
